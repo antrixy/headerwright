@@ -746,3 +746,208 @@ with one readback line (A-P1, A-P5, A-P7, A-P8, A-P9), the two wire cases
 
 *Recorded here during the sitting, one entry per prediction id. Nothing above
 this heading is edited after commit.*
+
+Recorded 2026-12-11, 10:23–15:28 CT (16:23–21:28 UTC; the same date in
+both), with two breaks: 11:09–12:19 CT inside S-5, and 12:30–14:58 CT after
+S-5. Sections above are unedited from `ed13ca6`. The full observations are in
+`test/EVIDENCE.md`, *GATE-0e — the published v0.3.0 in a clean profile*.
+
+**No counted prediction was wrong.** All fifteen held. Of the recorded ones,
+A-P0b is NOT RUN (the operator closed the popup before it was read), and
+A-P6b's value is exactly the prediction but its comparison line as written
+read `false`, because `$_` no longer held the block's result (below). A-P1
+held in both clauses on Chrome 158: with no DevTools attached, the popup
+closed on Save.
+
+**Clock times are the send times of the operator's messages**, to the
+minute. Every result arrived as a screenshot unless a line says otherwise.
+
+### A ruling made during the sitting
+
+- **J10, ruled 12:28 CT "Yes" to the recommendation:** a break with Chrome
+  left open and the Mac neither restarted nor asleep needs no checks; a
+  break in which Chrome was quit, or the Mac slept or restarted, needs both
+  (`node test/preflight.mjs` and `chrome://version` in the profile); no
+  break from A-1's first keystroke to Allow, unchanged. It narrows the
+  Pauses section's "after any pause" for this sitting only. The operator
+  had said breaks would be taken and that nothing would be updated.
+
+### Before Chrome
+
+- 10:23: `git fetch` and `git log -2 origin/main` → `ed13ca6`, over
+  `0ce27af`; `Already up to date.`; `HEAD` = `origin/main` =
+  `ed13ca6db4ea5d1d0669612e9974075a745e7209`.
+- 10:38: `verify exit 0`, `tree: 700 checks, 270 mutation scenarios, 7
+  gates`, `ALL AUTOMATED GATES PASS — no browser evidence is included`; all
+  seven gates PASS, module-syntax over 26 files.
+- 10:39: nothing listening on 8787 or 8790 (`lsof` printed nothing; reported
+  in words).
+- 10:40: both instruments started in the background from `~/headerwright`
+  at `ed13ca6` (L2), with `nohup`, output in `~/hw-gate0e-logs/`: oracle pid
+  79409 on `127.0.0.1:8787` (job 1), initiator pid 79411 on
+  `127.0.0.1:8790` (job 2); `lsof` showed both.
+- 10:47: **PREFLIGHT PASSES.** Oracle 15/15, build `c098c223e3b1`, started
+  2026-12-11T16:40:21.838Z; initiator 12/12, build `1e6dc8fd662c`, started
+  16:40:22.152Z; `hw.test:8787`, `hw.test:8790` and `nothw.test:8790`
+  resolve to those processes. The extension line named `0.3.0`.
+
+### In Chrome, before any row
+
+- 10:49: **a Guest window was opened first**, by mistake, not a profile. It
+  showed only *You're browsing as a Guest*; nothing was done in it, and it
+  was closed. Departure; it touches no prediction.
+- **S-1.** 10:50: Chrome `158.0.8127.108` (Official Build) (arm64),
+  revision `5ff9b21a37fbc784561076fb23670ae4694bb605-refs/branch-heads/8127@{#2964}`,
+  macOS 27.0.1 (26A434), Profile Path `…/Google/Chrome/Profile 25`: the
+  build this file names; major version 158. 10:51: the list held exactly one
+  extension, **Google Docs Offline**, enabled; *Pin new extensions to
+  Toolbar* on; Developer mode OFF. 10:51: Google Docs Offline removed (the
+  click was not shown); the page then read *Find extensions and themes in
+  the Chrome Web Store*, with no cards.
+- **PC1 — HELD.** 10:50: the profile menu read `hw-gate0-v030` with *Sign in
+  to Chrome*, no account. The other profiles listed were `Maverick` and
+  `no-ai-search`.
+- **PC2 — HELD.** No user-installed extensions, and none of any kind.
+- **S-2.** 10:54: the listing read Version `0.3.0`, Updated October 18,
+  2026, Size `102KiB`, Offered by Maverick Yadav, Languages English. 10:54:
+  the dialog read `Add "HeaderWright — Modify HTTP Headers"?`, **Cancel**
+  and **Add extension**, no permission warnings; read before confirming.
+  Behind it, the listing's screenshot still showed the v0.2.x card (DR-06,
+  not part of this row, J8).
+- **S-P0 — CORRECT.**
+- 10:55, after **Add extension**: the store's button read **Remove from
+  Chrome**; the toolbar showed the icon, pinned, with badge `OFF`; the
+  listing showed 5 users. Chrome's "has been added" note was not in the
+  screenshot and is not recorded as seen.
+- **S-3.** 10:56: Developer mode switched ON. The card: `HeaderWright —
+  Modify HTTP Headers` `0.3.0`, the manifest's description, ID
+  `ooapgilielelobkkcdlnkenkflbnnmhi`, Inspect views *service worker
+  (Inactive)*, enabled, no Errors button. 10:57, Details: Size `< 1 MB`; the
+  ID again; **Pin to toolbar** ON, as Chrome set it at install, so S-3's pin
+  check was met; *Allow in Incognito* off.
+- **S-P1 — CORRECT.** `ooapgilielelobkkcdlnkenkflbnnmhi`.
+- **S-P2 — CORRECT.** `HeaderWright — Modify HTTP Headers`.
+- **S-P3 — CORRECT.** `0.3.0`.
+- **S-P5 — CORRECT.** Site access read *This extension can read and change
+  your data on sites. You can control which sites the extension can
+  access.*, with *Automatically allow access on the following sites* ON and
+  no sites listed: as on 154, word for word.
+- 10:59: the popup's DevTools title bar read `DevTools -
+  chrome-extension://...kenkflbnnmhi/popup/popup.html`; Issues 1, not
+  opened.
+- **S-P4 — CORRECT.** 11:02:
+  `["ooapgilielelobkkcdlnkenkflbnnmhi","0.3.0",14,[]]`. The paste needed no
+  `allow pasting`.
+- **S-P4m — CORRECT. S-P4n — CORRECT. S-P4f — CORRECT.** 11:05:
+  `[200,true,[],["key","update_url"],"116"]`.
+- **S-P4c — CORRECT. S-P4d — CORRECT.** 11:06: all four parts
+  `<path> 200 true false true 0 0`.
+- **S-P6 — CORRECT. S-P6b — CORRECT.** 11:08:
+  `["paused",0,"69709b56","69709b56",["hw:sync"]]`.
+- **S-P7 — CORRECT.** 11:09: `[]`.
+- **The first break, 11:09–12:19**, between S-5's second and third blocks:
+  not a point the Pauses section lists. Departure. S-5 reads only, and
+  nothing was changed. The Pauses section's checks were run: 12:21,
+  **PREFLIGHT PASSES** again, the same pids, start times and builds; 12:22,
+  `chrome://version` in a new tab of the profile read the same build and
+  `Profile 25`.
+- **S-P8 — CORRECT.** 12:24: `[]`, title bar checked. The console showed
+  only this entry: blocks 1 and 2 were no longer in it. Whether it was
+  cleared or the popup and its DevTools were reopened is not known.
+- **S-P9b — CORRECT.** 12:26: the fourth block read
+  `[0,"No profiles yet. Add one to start setting headers on a site.","0 profiles · 0/0 domains granted · paused","","Off"]`;
+  12:27: the comparison line → `true` (reported in words, no screenshot).
+- **S-P9 — CORRECT.** 12:30: no cards, *No profiles yet. Add one to start
+  setting headers on a site.*, footer `0 profiles · 0/0 domains granted ·
+  paused`, toggle `OFF`, badge `OFF`.
+- **The second break, 12:30–14:58**, after S-5, a listed point. 14:59: the
+  operator reported Chrome open throughout and the Mac neither restarted
+  nor asleep, so no checks were run (J10).
+
+### Row A
+
+- 14:59 to 15:06: the stretch with no break, about seven minutes.
+- 15:01: the form filled by hand; both names whole on their own lines
+  (UI-03). The editor already showed *Showing unsaved changes.* with
+  **Revert to saved** while typing; nothing predicts that.
+- 15:02: the form check read
+  `["probe","hw.test",["X-HW-Probe","request","set","present"],["X-HW-Oracle","response","set","rewritten"]]`,
+  title bar checked. Issues read 9, not opened.
+- **A-P0a — CORRECT.** 15:03:
+  `[["new"],2,null,null,"probe","hw.test",[["X-HW-Probe","request","set","present"],["X-HW-Oracle","response","set","rewritten"]],1797022834417.9]`.
+- **A-P0b — NOT RUN.** 15:03: after DevTools was closed, the screenshot
+  showed no popup; the operator then reported closing the popup themself
+  before the screenshot. So whether Chrome 158 keeps the popup open when its
+  DevTools closes was not seen.
+- **A-P0c — CORRECT.** 15:04: reopened, the list: no cards, the empty-list
+  text, footer `0 profiles · 0/0 domains granted · paused`, no marker.
+- **A-P0d — CORRECT.** 15:05: *New profile*, *Showing unsaved changes.*
+  with **Revert to saved**; `probe`, `hw.test`; `X-HW-Probe` whole above
+  `req` / `set` / `present`, `X-HW-Oracle` whole above `res` / `set` /
+  `rewritten`. The name field had focus; nothing was typed.
+- **A-P1 — CORRECT, in both clauses.** 15:06: Save clicked with the mouse,
+  no DevTools attached; the dialog read *"HeaderWright — Modify HTTP
+  Headers" has requested additional permissions. It could: Read and change
+  your data on all hw.test sites and hw.test*, **Deny** and **Allow**; the
+  popup was not behind it. **Allow** clicked (reported; the next screenshot
+  shows the grant).
+- **A-P2 — CORRECT. A-P3 — CORRECT.** 15:07: one card, `probe`, `2
+  headers`, `Off — nothing registered`, green `hw.test` chip, no table, no
+  marker; footer `1 profile · 1/1 domain granted · paused`; badge `OFF`.
+- **A-P5 — CORRECT. A-P6 — CORRECT.** 15:07, after the toggle: a table
+  captioned *Header rules*, heads *Type*, *Action*, *Header*, *Value*, two
+  rows `req` `set` `X-HW-Probe` `"present"` and `res` `set` `X-HW-Oracle`
+  `"rewritten"`, neither cut; footer `1 profile · 1/1 domain granted ·
+  registered 1`.
+- **A-P4 — CORRECT.** 15:07: toggle `ON`; the badge was outside the
+  screenshot; 15:08: badge `ON`, read by the operator and in a screenshot.
+- **A-P7 — CORRECT.** 15:09: `[1,1,1,["hw.test"],15,"modifyHeaders"]`, title
+  bar checked; 15:10:
+  `[[{"header":"X-HW-Probe","operation":"set","value":"present"}],[{"header":"X-HW-Oracle","operation":"set","value":"rewritten"}]]`.
+- **A-P9 — CORRECT.** The table's rows and those two entries agree, entry
+  for entry.
+- **A-P8 — CORRECT.** 15:10: `["*://*.hw.test/*","*://hw.test/*"]`.
+- **A-P10 — CORRECT.** 15:10: `{}`.
+- **A-P6b — CORRECT in value; its comparison line read `false`.** 15:11:
+  the fifth block printed the predicted line (the console showing each `\"`
+  as `\\"`). The comparison line, run next, read `false`, and the
+  screenshot showed only that line in the console, so the console appears
+  to have been cleared between the two, leaving `$_` without the block's
+  result; the operator was asked and did not say. 15:12: `$_` alone was
+  run, as asked, and read `false`: by then it held the comparison's
+  own result, so it showed nothing. 15:13: the block's expression, with the
+  same `tb`, compared directly with the prediction's text, read `true`.
+  Departure: the reading, not the value.
+
+### Rows B, C, D and the close-out
+
+- **B-P1 — CORRECT. B-P2 — CORRECT.** 15:15: `SAME-ORIGIN — page on
+  hw.test:8790, target hw.test, initiator origin (none sent — same
+  origin).`; `x-hw-probe: "present"`; `x-hw-second` and `authorization`
+  ABSENT; `servedBy` `hw.test`, `x-hw-probe` among the ten names received.
+- C's precondition, 15:16: DevTools → Application → Service workers showed
+  no registration for the origin. The tab's DevTools showed 1 error and 4
+  warnings, not opened.
+- **C-P1 — CORRECT. C-P2 — CORRECT.** 15:24, address bar `hw.test:8787`:
+  `MODIFIED — 1 changed, 0 removed, 0 added.`; `x-hw-oracle` `baseline` →
+  `rewritten`; `x-hw-removable` `present` → `present`; `x-hw-second` `two`
+  → `two`.
+- D-1, 15:24: `["*://*.hw.test/*","*://hw.test/*"]`, title bar checked.
+- **D-P1 — CORRECT. D-P2 — CORRECT. D-P3 — CORRECT.** 15:26, address bar
+  `nothw.test:8790`: `CROSS-ORIGIN — page on nothw.test:8790, target
+  hw.test, initiator origin http://nothw.test:8790.`; `servedBy` `hw.test`;
+  `x-hw-probe` ABSENT, and not among the ten names received (`origin` among
+  them).
+- **Z-P1 — CORRECT.** 15:26:
+  `[1,1,[[{"header":"X-HW-Probe","operation":"set","value":"present"}],[{"header":"X-HW-Oracle","operation":"set","value":"rewritten"}]]]`;
+  15:27: `["*://*.hw.test/*","*://hw.test/*"]`.
+- 15:27: `ps` read `79409 node test/oracle/server.mjs 8787` and `79411 node
+  test/initiator/server.mjs 8790`. 15:28: both killed; zsh reported jobs 2
+  and 1 terminated; `lsof` printed nothing.
+- The profile `hw-gate0-v030` was left as it is, for J2.
+
+### What moves
+
+**GATE-0e → `verified`, evidence `reproduced`.** All fifteen counted
+predictions held: S-P1, S-P3, S-P4, S-P4c, S-P5, A-P1, A-P5, A-P7, A-P8,
+A-P9, B-P1, C-P1, C-P2, D-P1, D-P3. DR-06 does not move (J8).

@@ -10,6 +10,113 @@ from.
 
 ---
 
+# GATE-0e — the published v0.3.0 in a clean profile (2026-12-11)
+
+The release gate for v0.3.0, a new row as GATE-0b to GATE-0d were (G1's
+precedent). The predictions were frozen in
+`test/RUNBOOK-2026-12-11-gate0e-v030.md`, committed at `ed13ca6` before
+Chrome opened. Its Outcomes section gives a verdict per prediction and every
+departure from the file. This entry is what was observed. The sitting ran on
+2026-12-11 in UTC and in CT alike, and is the first HeaderWright sitting on
+Chrome 158.
+
+### Environment
+
+| | |
+|---|---|
+| Build | the Chrome Web Store's v0.3.0, installed from the public listing. Its 14 code files are byte-identical to tag `v0.3.0` = `721e4e7`, its 4 icons pixel-identical, and its manifest equal by content (below) |
+| Extension ID | `ooapgilielelobkkcdlnkenkflbnnmhi` (the STORE ID) |
+| Card on `chrome://extensions` | `HeaderWright — Modify HTTP Headers`, `0.3.0`; no Errors button |
+| Also installed | nothing. Google Docs Offline, Chrome's default, was removed before install |
+| Profile | `hw-gate0-v030`, `Profile 25`, new for this sitting, signed out |
+| Chrome | **158.0.8127.108** (Official Build) (arm64), revision `5ff9b21a37fbc784561076fb23670ae4694bb605-refs/branch-heads/8127@{#2964}`, read on `chrome://version` in `Default` before the runbook was written, and in this profile before any row and again after the first break |
+| OS | macOS 27.0.1 (26A434) |
+| Instruments | oracle pid 79409, build `c098c223e3b1`; initiator pid 79411, build `1e6dc8fd662c`; both started from `ed13ca6` in the background (L2), logs in `~/hw-gate0e-logs/`; PREFLIGHT PASSES, twice |
+| Tree | `ed13ca6`, `tree: 700 checks, 270 mutation scenarios, 7 gates` |
+| Developer mode | ON, for inspecting only |
+| When | 2026-12-11 10:23 to 15:28 CT (16:23 to 21:28 UTC), with two breaks, 11:09 to 12:19 CT inside S-5 and 12:30 to 14:58 CT after it. Clock times are the send times of the operator's messages |
+
+### Build identity: what Chrome actually runs
+
+Every file was fetched from inside the popup (`chrome.runtime.getURL`) and
+hashed with `crypto.subtle`. Identity is the E3 rule.
+
+- **All 14 code files matched the tag byte for byte.** Three of them,
+  `lib/readback.js`, `popup.html` and `popup.js`, differ from v0.2.4's, so
+  this also rules out the previous release.
+- **All 4 icons are pixel-identical to the tag's, and none byte-identical.**
+  The tag's icons were fetched from GitHub at `721e4e7`, status 200, their
+  bytes hash-checked. 0 differing pixels in all four, equal sizes. Chrome
+  re-encodes icons at install, as it did for v0.2.1 to v0.2.4.
+- **The installed manifest equals the tag's by content (Q4a).** The tag's
+  `manifest.json` was fetched from GitHub at `721e4e7`, status 200,
+  hash-checked. Every one of its keys has the same value in
+  `chrome.runtime.getManifest()`, and the installed manifest's only extra
+  keys are `key` and `update_url`. `minimum_chrome_version` reads `116`.
+- **The worker's sync record cannot tell this release from the last.**
+  `hw:sync` carried revision `69709b56` for both desired and applied, as
+  v0.2.4's does; `lib/status.js` is unchanged.
+
+### Starting state
+
+Only `hw:sync` in storage, `state 'paused'`, `activeRuleCount 0`. No
+origins, no rules. The master toggle OFF. *No profiles yet. Add one to start
+setting headers on a site.*; footer `0 profiles · 0/0 domains granted ·
+paused`; label and badge `OFF`. The footer line compared by its bytes.
+
+### The row
+
+| step | observed |
+| --- | --- |
+| Fill `probe` on `hw.test`: request `X-HW-Probe` set `present`, response `X-HW-Oracle` set `rewritten` | both names shown whole on their own lines; *Showing unsaved changes.* shown while typing; the form checked from the console. The stored draft: one, under `new`, version 2, no base, holding the form as checked |
+| Close DevTools, reopen | the popup was closed by the operator before it was read, so whether 158 keeps it open when DevTools closes was not seen. Reopened, it showed the empty list with no marker |
+| **Add profile** | *New profile*, *Showing unsaved changes.* with **Revert to saved**, and the form as checked |
+| Save, with no DevTools attached | the permission dialog named `hw.test` (*Read and change your data on all hw.test sites and hw.test*), and **the popup closed**. Allowed |
+| Card after Allow | `Off — nothing registered`, no table, green chip, `1 profile · 1/1 domain granted · paused` |
+| Toggle ON | **a table captioned *Header rules***, heads *Type*, *Action*, *Header*, *Value*, rows `req` `set` `X-HW-Probe` `"present"` and `res` `set` `X-HW-Oracle` `"rewritten"`, neither cut; `registered 1`; badge `ON` |
+| The table, footer and popup width, from the console | equal to the prediction byte for byte, by a direct comparison: width `480`, the caption, the heads, both rows, no old-style lines, the footer, hover text `""`, label `On` |
+| `getDynamicRules()` | one rule, id 1, priority 1, `requestDomains ["hw.test"]`, 15 resource types, `modifyHeaders`, exactly those two entries. **Agrees with the table** |
+| Grants | `*://*.hw.test/*`, `*://hw.test/*` |
+| Drafts after Save | `{}` |
+| Request wire, same-origin `http://hw.test:8790/` | `SAME-ORIGIN`; **`x-hw-probe: "present"`** |
+| Response wire, `http://hw.test:8787/` plain case, no service worker registered | **`MODIFIED — 1 changed, 0 removed, 0 added`**; `x-hw-oracle` `baseline` → `rewritten`; `x-hw-removable` and `x-hw-second` unchanged |
+| Initiator negative control, `http://nothw.test:8790/` | fetch succeeded (`servedBy` `hw.test`); `CROSS-ORIGIN`, initiator `http://nothw.test:8790`; **`x-hw-probe` ABSENT**, not in `allReceivedNames` |
+| Close-out | the same rule and grants: nothing in the wire rows wrote anything |
+
+**No counted prediction was wrong:** all fifteen held. A-P0b was not run, and
+A-P6b's comparison line as written read `false` because `$_` no longer held
+the block's result; its value held by a direct comparison.
+
+**Chrome 158 behaves as 154 did** wherever it was seen: the install dialog,
+the auto-pin, Site access word for word, the permission dialog word for
+word, and the popup closing when that dialog opens.
+
+**The fifth store release with wire evidence.** Both sides apply, and the
+initiator requirement (HW-V6-01) behaves on the v0.3.0 store build exactly
+as on v0.2.1's to v0.2.4's.
+
+### Observed, and not predicted
+
+- **Chrome 158 pins a newly installed extension by itself,** with *Pin new
+  extensions to Toolbar* on in a new profile, as 154 did.
+- **The paste into DevTools needed no `allow pasting`** in this new profile.
+- **A new profile's draft notice shows while typing:** *Showing unsaved
+  changes.* and **Revert to saved** appeared before the popup was ever
+  closed.
+- **A comparison line depends on nothing being run, and the console not
+  being cleared, between it and its block.** A direct comparison of the
+  expression does not.
+
+### Not read
+
+- The popup's DevTools Issues count read 1, and 9 with the editor filled;
+  the oracle tab's DevTools showed 1 error and 4 warnings. None was opened.
+- Chrome's "has been added" note after install was not in the screenshot.
+- Whether the console was cleared before A-P6b's comparison line, and
+  whether S-5's console was cleared or reopened across the first break.
+
+---
+
 # The UI-05a sitting — v0.3.0's browser rows on Chrome 154 (2026-10-14 to 2026-10-16)
 
 The browser rows UI-05a's code left `fixed-unverified`: UI-05a, the header
