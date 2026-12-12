@@ -109,6 +109,40 @@ control moved from v0.3.0 to v0.4.0, and separate target and initiator
 domains from v0.4.0 to v0.5.0. Nothing had been published under either
 number.
 
+## Direction, ruled 2026-12-12
+
+HeaderWright keeps growing, inside the two constraints above, in features
+that are about headers and that `declarativeNetRequest` does natively:
+
+- **Separate target and initiator domains** (FEAT-1, v0.5.0, above).
+- **Temporary, per-tab activation** of a profile, with predictable cleanup.
+- **An "active and why" view:** what is turned on, where it can act, and why
+  a rule did or did not apply. How much of this needs
+  `declarativeNetRequestFeedback` is the open *Rule match feedback* question
+  below, still to be decided on its merits.
+- **A per-entry on/off switch** (FEAT-3).
+- **Response `append`** (FEAT-2).
+
+Each is its own minor version under the versioning rule. Only FEAT-1, FEAT-2
+and FEAT-3 have rows in `LEDGER.md`; the others are raised when they are
+scoped, not before.
+
+**Redirects and blocking stay declined**, for the reasons recorded under
+"Out of scope by choice". This ruling does not move them. Neither does
+anything in "cannot be built" move.
+
+**Why.** The 2026-10-04 TrafficWright evaluation (project-planning) ruled
+that HeaderWright takes fixes only and that the broader product, with the
+target/initiator model, is built as a separate extension, TrafficWright.
+Ash revisited that on 2026-12-12, weighing HeaderWright's published listing,
+its users and its name against a fresh start, and ruled a split by trust
+boundary instead: HeaderWright grows in header-shaped features that keep its
+promise ("No webRequest — it cannot read your traffic"), and TrafficWright
+keeps everything that needs another engine or another trust story: body
+changes, mocks, captured traffic, redirects, blocking, cases and controlled
+runs. For HeaderWright, this supersedes that evaluation's "fixes only".
+FEAT-1 stays in HeaderWright at v0.5.0.
+
 ## Permanently out of scope — cannot be built
 
 These require `webRequest`, the debugger API, or a native host. Adopting any
