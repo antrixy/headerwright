@@ -69,8 +69,8 @@ MUTATIONS = [
     # ---- the chip requests more than its own domain, which is FINDING-028's
     # breadth reappearing on the one surface that is supposed to be per-domain.
     ("the chip requests every domain, not its own", POP, 1,
-     "      const ok = await chrome.permissions.request({\n        origins: originsForDomain(domain),\n      });",
-     "      const ok = await chrome.permissions.request({\n        origins: originsFor(profile.domains),\n      });"),
+     "        (opts) => chrome.permissions.request(opts),\n        originsForDomain(domain),\n      );",
+     "        (opts) => chrome.permissions.request(opts),\n        originsFor(profile.domains),\n      );"),
 ]
 
 backup = {}

@@ -253,3 +253,99 @@ export function diffDomainGrants({
 
   return { toRequest: toRequest.sort(), toRevoke: toRevoke.sort() };
 }
+
+// ------------------------------------------------- v0.4.0: the Grant control
+//
+// AR-04, ruled V4-1 to V4-9 on 2026-12-12 (LEDGER.md, "Decision record —
+// v0.4.0"). Save and Import no longer ask for site access; each card that has
+// an ungranted domain carries a Grant button and a line naming what it will
+// ask for. The pieces that can be pure are here, so the suite can run them.
+
+/**
+ * The profile's domains Chrome does not fully hold, in the profile's own
+ * order, each once. A domain missing from the grant map counts as ungranted:
+ * the chip's own default (popup.js), because understating a grant is
+ * correctable and overstating one is the lie finding 18 was.
+ *
+ * @param {{domains?: string[]}} profile
+ * @param {Map<string, {granted: boolean}>} grants  grantStateFor()'s map
+ * @returns {string[]}
+ */
+export function ungrantedDomains(profile, grants) {
+  const seen = new Set();
+  const out = [];
+  for (const domain of (profile && profile.domains) || []) {
+    if (seen.has(domain)) continue;
+    seen.add(domain);
+    const state = grants && typeof grants.get === "function" ? grants.get(domain) : undefined;
+    if (!(state && state.granted)) out.push(domain);
+  }
+  return out;
+}
+
+const listInProse = (items) =>
+  items.length === 1
+    ? items[0]
+    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+/**
+ * The card's access-needed line (V4-2, V4-4), word for word as frozen in
+ * test/PREDICTIONS-2026-12-12-v040.md §1. Visible text, so the scope reaches
+ * keyboard and screen-reader users: the Grant button points at it with
+ * aria-describedby, and no part of it lives only in a hover.
+ *
+ * @param {string[]} domains  ungrantedDomains(), never empty
+ * @returns {string}
+ */
+export function accessNeededText(domains) {
+  if (domains.length === 1) {
+    return `Access needed for ${domains[0]} (and its subdomains). ` +
+      "Header changes won't apply on that domain until you grant access.";
+  }
+  const tail = "Header changes won't apply on those domains until you grant access.";
+  if (domains.length <= 3) {
+    return `Access needed for ${listInProse(domains)} (and their subdomains). ${tail}`;
+  }
+  return `Access needed for ${domains.length} domains (and their subdomains): ` +
+    `${domains.join(", ")}. ${tail}`;
+}
+
+/**
+ * The Grant button's label: the one domain by name, or the count.
+ *
+ * @param {string[]} domains  ungrantedDomains(), never empty
+ * @returns {string}
+ */
+export function grantButtonLabel(domains) {
+  return domains.length === 1
+    ? `Grant access to ${domains[0]}`
+    : `Grant access to ${domains.length} domains`;
+}
+
+/**
+ * Asks Chrome for `origins` and names the outcome (V4-5): "granted",
+ * "declined" for a request that resolved false, or { error } for one that
+ * was rejected, which is an error and not a decline.
+ *
+ * NOT ASYNC, deliberately: request() is called before this function returns,
+ * with nothing awaited first, so a click that calls requestAccess() as its
+ * first await is still inside its gesture (V4-3). The dialog Chrome opens
+ * destroys the popup's context, so a caller can rely on nothing after the
+ * await.
+ *
+ * @param {(opts: {origins: string[]}) => Promise<boolean>} request
+ * @param {string[]} origins
+ * @returns {Promise<"granted" | "declined" | {error: unknown}>}
+ */
+export function requestAccess(request, origins) {
+  let pending;
+  try {
+    pending = request({ origins });
+  } catch (error) {
+    return Promise.resolve({ error });
+  }
+  return Promise.resolve(pending).then(
+    (granted) => (granted ? "granted" : "declined"),
+    (error) => ({ error }),
+  );
+}

@@ -96,6 +96,10 @@ import * as rulesLib from "../extension/lib/rules.js";
 // and no-value mark arrive in readback.js. See
 // test/PREDICTIONS-2026-10-13-ui05a.md.
 import * as readbackLib from "../extension/lib/readback.js";
+// Same reason, v0.4.0: ungrantedDomains, accessNeededText, grantButtonLabel,
+// requestAccess, removeOrigins and removalFailureText arrive in grants.js. See
+// test/PREDICTIONS-2026-12-12-v040.md.
+import * as grantsLib from "../extension/lib/grants.js";
 import { createHash } from "node:crypto";
 import {
   domainsOverlap,
@@ -131,7 +135,7 @@ import * as platformFloor from "./platform-floor.mjs";
 // to {}. Absent, or missing an export, it reads as FAIL lines, not a crash.
 const budgetLib = await import("../extension/lib/budget.js").catch(() => ({}));
 
-const EXPECTED_CHECKS = 702;
+const EXPECTED_CHECKS = 717;
 
 let passed = 0;
 let failed = 0;
@@ -2919,8 +2923,10 @@ check("HW-V7-01: validation is defined once, not re-declared per consumer", (() 
     /validateProfile/.test(storedJs);
 })());
 
+// Since v0.4.0 the chip asks through requestAccess() (V4-5); the check's
+// meaning is unchanged: the origins asked for are that one domain's.
 check("F002: the chip's click handler requests THAT DOMAIN only",
-  /permissions\.request\(\{\s*origins: originsForDomain\(domain\),?\s*\}\)/.test(popupJs));
+  /requestAccess\(\s*\(opts\) => chrome\.permissions\.request\(opts\),\s*originsForDomain\(domain\),?\s*\)/.test(popupJs));
 
 // ------------------------------------------- platform floor (AR-11, AR-23)
 //
@@ -4786,6 +4792,74 @@ check("V4-1: reconcileGrants() never calls permissions.request()",
   v040Reconcile !== null && !/permissions\.request\(/.test(v040Reconcile));
 check("V4-1: reconcileGrants() still revokes",
   v040Reconcile !== null && /permissions\.remove\(|removeOrigins\(/.test(v040Reconcile));
+
+// Commit 2, V4-2 to V4-5: the Grant button and the access-needed line. The
+// copy is §1's, word for word.
+const v040Call = (name, ...args) => {
+  const fn = grantsLib[name];
+  if (typeof fn !== "function") return undefined;
+  try { return fn(...args); } catch { return undefined; }
+};
+check("V4-2: accessNeededText, one domain",
+  v040Call("accessNeededText", ["hw.test"]) ===
+    "Access needed for hw.test (and its subdomains). Header changes won't apply on that domain until you grant access.");
+check("V4-2: accessNeededText, two domains",
+  v040Call("accessNeededText", ["hw.test", "api.example.com"]) ===
+    "Access needed for hw.test and api.example.com (and their subdomains). Header changes won't apply on those domains until you grant access.");
+check("V4-2: accessNeededText, three domains",
+  v040Call("accessNeededText", ["a.test", "b.test", "c.test"]) ===
+    "Access needed for a.test, b.test and c.test (and their subdomains). Header changes won't apply on those domains until you grant access.");
+check("V4-2: accessNeededText, four domains: the count and an inline list",
+  v040Call("accessNeededText", ["a.test", "b.test", "c.test", "d.test"]) ===
+    "Access needed for 4 domains (and their subdomains): a.test, b.test, c.test, d.test. Header changes won't apply on those domains until you grant access.");
+check("V4-2: grantButtonLabel names a single domain",
+  v040Call("grantButtonLabel", ["hw.test"]) === "Grant access to hw.test");
+check("V4-2: grantButtonLabel counts several",
+  v040Call("grantButtonLabel", ["a.test", "b.test", "c.test"]) === "Grant access to 3 domains");
+{
+  const granted = new Map([
+    ["a.test", { granted: true }],
+    ["b.test", { granted: false }],
+    ["c.test", { granted: false }],
+  ]);
+  check("V4-2: ungrantedDomains keeps the profile's order and drops granted domains",
+    JSON.stringify(v040Call("ungrantedDomains", { domains: ["b.test", "a.test", "c.test"] }, granted)) ===
+      JSON.stringify(["b.test", "c.test"]));
+  check("V4-2: a domain missing from the grant map counts as ungranted",
+    JSON.stringify(v040Call("ungrantedDomains", { domains: ["a.test", "z.test"] }, granted)) ===
+      JSON.stringify(["z.test"]));
+}
+
+async function v040RequestChecks() {
+  const settleOutcome = async (request) => {
+    const p = v040Call("requestAccess", request, ["*://hw.test/*"]);
+    if (!p || typeof p.then !== "function") return undefined;
+    try { return await p; } catch { return undefined; }
+  };
+  check("V4-5: requestAccess names a granted request",
+    (await settleOutcome(async () => true)) === "granted");
+  check("V4-5: requestAccess names a request resolving false a decline",
+    (await settleOutcome(async () => false)) === "declined");
+  const boom = new Error("boom");
+  const rejected = await settleOutcome(async () => { throw boom; });
+  check("V4-5: requestAccess reports a rejected request as an error, not a decline",
+    rejected !== null && typeof rejected === "object" && rejected.error === boom);
+  let calledWith = null;
+  const p = v040Call("requestAccess", (opts) => { calledWith = opts; return Promise.resolve(true); }, ["*://hw.test/*"]);
+  check("V4-3: requestAccess has called request() before it returns, with the origins",
+    p !== undefined && calledWith !== null &&
+      JSON.stringify(calledWith) === JSON.stringify({ origins: ["*://hw.test/*"] }));
+  if (p && typeof p.then === "function") await p.catch(() => {});
+}
+await v040RequestChecks();
+
+check("V4-3: both click paths call requestAccess as the first await inside runMutation",
+  (popupJs.match(/runMutation\(async \(\) => \{\s*const \w+ = await requestAccess\(/g) || []).length === 2);
+check("V4-2: the popup points the Grant button at its line with aria-describedby",
+  /setAttribute\("aria-describedby"/.test(popupJs));
+check("V4-5: popup.html has #access-notice with role=alert",
+  /<div id="access-notice"[^>]*role="alert"/.test(popupHtmlRaw) ||
+    /<div[^>]*role="alert"[^>]*id="access-notice"/.test(popupHtmlRaw));
 
 // -------------------------------------------------------------- result
 

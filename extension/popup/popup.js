@@ -30,6 +30,10 @@ import {
   originsFor,
   legacyOriginsForDomain,
   isLegacyOnlyGrant,
+  ungrantedDomains,
+  accessNeededText,
+  grantButtonLabel,
+  requestAccess,
 } from "../lib/grants.js";
 import {
   findCollisions,
@@ -382,6 +386,10 @@ function renderMigrationNotice(grants) {
 async function renderListNow() {
   const profiles = await getProfiles();
   const list = $("profile-list");
+  // V4-4: a Grant button that has focus keeps it across a re-render, which a
+  // storage event can start at any moment; so does the one Save just asked
+  // to be focused (pendingGrantFocus).
+  const focusedGrant = document.activeElement?.dataset?.grantFor ?? null;
   list.textContent = "";
   valueCellObserver.disconnect();
   hideValuePopover();
@@ -434,6 +442,12 @@ async function renderListNow() {
     list.appendChild(
       renderProfileCard(profile, grants, collisions, nameById, drafts, registration)
     );
+  }
+  const grantFocusId = focusedGrant ?? pendingGrantFocus;
+  if (grantFocusId !== null) {
+    const button = [...list.querySelectorAll("button.grant")]
+      .find((b) => b.dataset.grantFor === String(grantFocusId));
+    if (button) button.focus();
   }
   // UI-05a (UA3): measured once the cards are in the DOM, and again by the
   // observer whenever a cell's size changes.
@@ -494,7 +508,45 @@ const MUTATING_CONTROL_IDS = [
 function setMutationBusy(busy) {
   for (const id of MUTATING_CONTROL_IDS) $(id).disabled = busy;
   document.body.classList.toggle("mutating", busy);
+  // v0.4.0: an access error is about the last action; the next one starts
+  // clean. Synchronous, so a Grant click still reaches request() first.
+  if (busy) {
+    hideAccessNotice();
+    pendingGrantFocus = null;
+  }
 }
+
+// v0.4.0 (V4-5, V4-6). The one place an access error is shown: outside
+// #profile-list, so a render cannot erase it, and role="alert", so a screen
+// reader hears it when it appears.
+function showAccessNotice(text) {
+  const notice = $("access-notice");
+  notice.textContent = text;
+  notice.classList.remove("hidden");
+}
+
+function hideAccessNotice() {
+  const notice = $("access-notice");
+  notice.textContent = "";
+  notice.classList.add("hidden");
+}
+
+// V4-5. Reached only when the popup survives the request: no dialog was
+// shown, or it resolved with the popup still open. A decline needs no word,
+// the access-needed line still says what is missing; a rejected request is
+// an error and says so.
+async function afterAccessRequest(outcome) {
+  if (outcome === "granted") {
+    await renderList();
+  } else if (outcome !== "declined") {
+    const err = outcome && outcome.error;
+    showAccessNotice(`Could not request access: ${err && err.message ? err.message : String(err)}`);
+  }
+}
+
+// Set by Save for the profile it just stored, read by the next renders: V4-4
+// moves focus to that card's Grant button. Cleared by the next mutation.
+let pendingGrantFocus = null;
 
 const runMutation = createActionGate(setMutationBusy);
 
@@ -619,7 +671,41 @@ function renderProfileCard(profile, grants, collisions, nameById, drafts, regist
     readbackBox.appendChild(renderReadbackTable(readback.lines));
   }
 
-  card.append(row1, meta, readbackBox, domains);
+  // v0.4.0 (V4-2, V4-4). Added, never substituted: the readback above still
+  // says what Chrome holds, which for a partly granted profile is a live rule
+  // on its granted domains. The line names the scope in visible text and the
+  // button points at it, so the scope does not live in a hover.
+  const ungranted = ungrantedDomains(profile, grants);
+  let accessBox = null;
+  if (ungranted.length > 0) {
+    accessBox = document.createElement("div");
+    accessBox.className = "access";
+    const line = document.createElement("div");
+    line.className = "access-needed";
+    line.id = `access-needed-${profile.id}`;
+    line.textContent = accessNeededText(ungranted);
+    const grantBtn = document.createElement("button");
+    grantBtn.type = "button";
+    grantBtn.className = "grant";
+    grantBtn.dataset.grantFor = String(profile.id);
+    grantBtn.textContent = grantButtonLabel(ungranted);
+    grantBtn.setAttribute("aria-describedby", line.id);
+    // Fixed at render (V4-3): the click asks for exactly what the line says,
+    // with nothing to compute or await before the request.
+    const origins = originsFor(ungranted);
+    grantBtn.addEventListener("click", () => runMutation(async () => {
+      const outcome = await requestAccess(
+        (opts) => chrome.permissions.request(opts),
+        origins,
+      );
+      await afterAccessRequest(outcome);
+    }));
+    accessBox.append(line, grantBtn);
+  }
+
+  card.append(row1, meta, readbackBox);
+  if (accessBox) card.append(accessBox);
+  card.append(domains);
 
   // FINDING-042's honesty surface, the same move as the collision marker
   // above: the card otherwise reads as though what is stored is what the user
@@ -811,14 +897,15 @@ function renderDomainChip(domain, grants) {
     // Gated (FINDING-047). runMutation starts the action inside the call, so
     // request() is still the first thing this click does.
     chip.addEventListener("click", () => runMutation(async () => {
-      // Nothing load-bearing may follow request(): the dialog destroys this
+      const outcome = await requestAccess(
+        (opts) => chrome.permissions.request(opts),
+        originsForDomain(domain),
+      );
+      // Nothing load-bearing may follow the request: the dialog destroys this
       // JS context. Nothing needs to — the profile is already stored, and
-      // sw.js's permissions.onAdded listener re-syncs rules unaided. The
-      // re-render below only matters when no dialog was shown.
-      const ok = await chrome.permissions.request({
-        origins: originsForDomain(domain),
-      });
-      if (ok) await renderList();
+      // sw.js's permissions.onAdded listener re-syncs rules unaided. Since
+      // v0.4.0 the chip follows V4-5, as the card's Grant button does.
+      await afterAccessRequest(outcome);
     }));
   }
 
@@ -1316,9 +1403,11 @@ async function saveProfile() {
   // keystroke that arrives while the drop is in flight is not written back.
   await draftSession.end();
 
-  // Popup UI state, in case we survive the request (already granted, or
-  // denied without a dialog). Set BEFORE the request for the same reason.
+  // Back to the list. Since v0.4.0 nothing here asks for access (V4-1).
   showView("list");
+  // V4-4: the saved profile's Grant button takes focus, if it has one. Set
+  // before the render so the render that draws the card can honour it.
+  pendingGrantFocus = savedId;
   // FINDING-046: a failed render must not skip reconciliation.
   await runThenAlways(renderList, () =>
     reconcileGrants(previousProfiles, nextProfiles));

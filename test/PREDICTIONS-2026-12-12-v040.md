@@ -292,3 +292,42 @@ this heading is edited after commit.*
   longer destructures `toRequest` and ends after its revoke; its comment
   block says why. `originsFor` stays imported in `popup.js` for commit 2's
   Grant button. No existing check changed.
+
+### Commit 2
+
+- **P2-red — CORRECT.** With the fifteen checks added and the product
+  unchanged (`lib/grants.js`, `popup.js` and `popup.html` as at `13de755`),
+  `node test/selftest.mjs` read all fifteen as `FAIL` and `selftest: 15 of
+  717 checks FAILED`.
+- **After — CORRECT, with one existing check edited and one mutant's count
+  changed, neither predicted.** `selftest: 717/717 checks passed`; `node
+  test/verify.mjs`: all 7 gates pass, `tree: 717 checks, 272 mutation
+  scenarios, 7 gates`. `EXPECTED_CHECKS` 702 → 717.
+  - **Edited check, meaning unchanged.** `F002: the chip's click handler
+    requests THAT DOMAIN only` matched the old call,
+    `permissions\.request\(\{\s*origins: originsForDomain\(domain\),?\s*\}\)`,
+    and failed once the chip went through `requestAccess` (point 4). It now
+    matches `requestAccess\(\s*\(opts\) => chrome\.permissions\.request\(opts\),\s*originsForDomain\(domain\),?\s*\)`:
+    the origins asked for are still that one domain's.
+  - **Edited mutant, meaning unchanged.** `mutate-grants.py`'s "the chip
+    requests every domain, not its own" targeted the same old lines; its old
+    and new text now target the `requestAccess` call's arguments.
+  - **A mutant's expected count, NOT predicted.** `mutate-scans.py`'s "the
+    comment stripper also eats string literals" went from 25 to 26 failures,
+    because P2.14 reads the string `"aria-describedby"` in `popup.js`
+    (confirmed by name: it is the one new `FAIL` under that mutant). Its
+    expect is now 26, with the reason in its comment. Earlier releases
+    predicted this count's moves; this one did not.
+  - The two P2.13 mutants were added as predicted: "an await before the
+    Grant button's request" (expect 1, observed 1) and "the request pattern
+    quoted in a comment, code unchanged" (expect 0, observed 0). Mutation
+    scenarios 270 → 272, as predicted.
+- **A look in the container, not a prediction (§3 is after commit 5).**
+  Chrome for Testing 158, the change at this commit: Save on `hw.test,
+  other.test` made no `request()` call; the card read the two-domain line and
+  `Grant access to 2 domains`, its `aria-describedby` the line's id
+  `access-needed-1`, with focus on it; Grant with a request resolving
+  `false` asked for the four origins and showed nothing; a rejection showed
+  `Could not request access: boom`. In the stand-in the card kept its Header
+  rules table and showed the one-domain line for `other.test`. No page
+  errors.

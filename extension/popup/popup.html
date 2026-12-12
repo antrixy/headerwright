@@ -206,6 +206,14 @@
     font-size: 11.5px; line-height: 1.4;
     white-space: pre-wrap; overflow-wrap: anywhere;
   }
+  /* v0.4.0 (V4-2, V4-4): what this profile still needs, and the button that
+     asks for it. Neutral, like the unsaved marker: an ungranted domain is a
+     state the user chose or has not reached yet, not a fault. Above the
+     chips, which are the per-domain version of the same control. */
+  .profile .access {
+    margin-top: 7px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  }
+  .profile .access-needed { color: var(--ink-soft); font-size: 12px; line-height: 1.35; }
   .profile .domains { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 4px; }
   .domain {
     display: inline-flex; align-items: center; gap: 6px;
@@ -350,6 +358,7 @@
      read body.mutating, because a render can outlive the busy window. */
   button:disabled { opacity: 0.45; cursor: default; }
   body.mutating button.domain { opacity: 0.45; pointer-events: none; }
+  body.mutating button.grant { opacity: 0.45; pointer-events: none; }
 
   .error { color: var(--danger); font-size: 12px; margin-top: 6px; }
   /* Neutral counterpart to .error, for a message that reports a SUCCESS the
@@ -366,6 +375,11 @@
      same register as the export notice — a neutral thing the user should
      know, not an error. */
   #migration-notice { margin-top: 0; margin-bottom: 10px; }
+  /* v0.4.0: an access error, so the danger register, in the notice's shape. */
+  #access-notice {
+    margin-top: 0; margin-bottom: 10px;
+    color: var(--danger); border-left-color: var(--danger);
+  }
   .form-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px; }
   .hidden { display: none; }
 
@@ -415,6 +429,10 @@
            actually carrying a pre-0.1.4 grant, so it disappears for good once
            the last one is re-approved and never renders on a fresh install. -->
       <div id="migration-notice" class="notice hidden"></div>
+      <!-- v0.4.0 (V4-5, V4-6). An access request that failed, or a grant
+           that could not be removed. Outside #profile-list for the same
+           reason as the migration notice; role="alert" so it is announced. -->
+      <div id="access-notice" class="notice hidden" role="alert"></div>
       <div id="profile-list"></div>
       <div id="empty" class="empty hidden">
         No profiles yet. Add one to start setting headers on a site.

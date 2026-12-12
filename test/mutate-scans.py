@@ -108,7 +108,11 @@ MUTATIONS = [
     # 21 -> 25 on 2026-10-14 (UI-05a commit 4), as its predictions said:
     # checks 23, 24, 26 and 29 read double-quoted strings in popup.js ("cut",
     # "tabindex", ".rb-value", the listeners' selectors, "value-popover").
-    ("the comment stripper also eats string literals", TEST, 25,
+    # 25 -> 26 on 2026-12-12 (v0.4.0 commit 2), NOT predicted, recorded in
+    # test/PREDICTIONS-2026-12-12-v040.md: "V4-2: the popup points the Grant
+    # button at its line with aria-describedby" reads the string
+    # "aria-describedby" in popup.js.
+    ("the comment stripper also eats string literals", TEST, 26,
      "const popupJs = stripJsComments(popupJsRaw);",
      'const popupJs = stripJsComments(popupJsRaw).replace(/"[^"]*"/g, \'""\');'),
 
@@ -149,6 +153,18 @@ MUTATIONS = [
     ("M12 readback lines written with innerHTML", POP, 2,
      "    value.textContent = cells.value;",
      "    value.innerHTML = cells.value;"),
+
+    # ---- v0.4.0, P2.13 (test/PREDICTIONS-2026-12-12-v040.md). The Grant
+    # button's request must be the first await of its click. An await placed
+    # before it is the gesture loss AR-04 exists to remove, and the scan must
+    # see it; the same pattern quoted in a comment, with the code unchanged,
+    # must not move the count.
+    ("V4 an await before the Grant button's request", POP, 1,
+     "    grantBtn.addEventListener(\"click\", () => runMutation(async () => {\n      const outcome = await requestAccess(",
+     "    grantBtn.addEventListener(\"click\", () => runMutation(async () => {\n      await Promise.resolve();\n      const outcome = await requestAccess("),
+    ("V4 the request pattern quoted in a comment, code unchanged", POP, 0,
+     "    // Fixed at render (V4-3): the click asks for exactly what the line says,",
+     "    // The rule: runMutation(async () => { const outcome = await requestAccess(...\n    // Fixed at render (V4-3): the click asks for exactly what the line says,"),
 ]
 
 backup = {}
