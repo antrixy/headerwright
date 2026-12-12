@@ -464,3 +464,12 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 // this — permission grants aren't stored there.
 chrome.permissions.onAdded.addListener(syncRules);
 chrome.permissions.onRemoved.addListener(syncRules);
+
+// v0.4.0 (V4-3, amended). The Grant button's origins are fixed when its card
+// renders, and request() must be the first thing its click does, so the popup
+// cannot check them first. If the profile was edited or removed in another
+// context in between, the grant arrives for a scope no profile uses. Sweeping
+// here revokes it at once instead of at the next browser start; a revoke
+// fires onRemoved, which syncs again. The sweep is scoped by isManagedOrigin,
+// a shape test (AR-13b), so it now applies that test on every grant too.
+chrome.permissions.onAdded.addListener(reconcileHostGrants);

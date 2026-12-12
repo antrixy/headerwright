@@ -135,7 +135,7 @@ import * as platformFloor from "./platform-floor.mjs";
 // to {}. Absent, or missing an export, it reads as FAIL lines, not a crash.
 const budgetLib = await import("../extension/lib/budget.js").catch(() => ({}));
 
-const EXPECTED_CHECKS = 717;
+const EXPECTED_CHECKS = 719;
 
 let passed = 0;
 let failed = 0;
@@ -4860,6 +4860,18 @@ check("V4-2: the popup points the Grant button at its line with aria-describedby
 check("V4-5: popup.html has #access-notice with role=alert",
   /<div id="access-notice"[^>]*role="alert"/.test(popupHtmlRaw) ||
     /<div[^>]*role="alert"[^>]*id="access-notice"/.test(popupHtmlRaw));
+
+// Commit 3, V4-3 (amended): the worker sweeps on every grant, so a grant for
+// a scope that went stale while the popup was open (a profile edited or
+// removed in another context before Grant was clicked) is revoked at once
+// rather than at the next browser start.
+check("V4-3: the worker runs reconcileHostGrants on permissions.onAdded",
+  /chrome\.permissions\.onAdded\.addListener\(\s*reconcileHostGrants\s*\)/.test(swJs));
+check("V4-3: a freshly granted pair that no profile references is stale",
+  JSON.stringify(staleManagedOrigins([prof(1, ["kept.test"])], [
+    "*://kept.test/*", "*://*.kept.test/*",
+    "*://gone.test/*", "*://*.gone.test/*",
+  ]).slice().sort()) === JSON.stringify(["*://*.gone.test/*", "*://gone.test/*"]));
 
 // -------------------------------------------------------------- result
 

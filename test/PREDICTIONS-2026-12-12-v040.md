@@ -331,3 +331,16 @@ this heading is edited after commit.*
   `Could not request access: boom`. In the stand-in the card kept its Header
   rules table and showed the one-domain line for `other.test`. No page
   errors.
+
+### Commit 3
+
+- **P3-red — CORRECT.** With the two checks added and `sw.js` unchanged,
+  `node test/selftest.mjs` read `FAIL: V4-3: the worker runs
+  reconcileHostGrants on permissions.onAdded` and `selftest: 1 of 719 checks
+  FAILED`. P3.2 passed.
+- **After — CORRECT.** `selftest: 719/719 checks passed`; `node
+  test/verify.mjs`: all 7 gates pass, `tree: 719 checks, 272 mutation
+  scenarios, 7 gates`. `EXPECTED_CHECKS` 717 → 719. `sw.js` adds
+  `chrome.permissions.onAdded.addListener(reconcileHostGrants)` beside the
+  existing listeners, with a comment naming AR-13b. No existing check or
+  mutant changed.
