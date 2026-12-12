@@ -73,10 +73,15 @@ To run from source instead, see [Development](#development).
 
 ## Permissions
 
-HeaderWright does not request access to any site at install time. When you
-add a profile scoped to a domain, the browser prompts for permission on that
-domain and its subdomains only — one extra click per new domain, not once
-for everything.
+HeaderWright does not request access to any site at install time, and since
+v0.4.0 it does not ask when you save either. **Save** stores the profile. If
+it names a domain HeaderWright cannot yet act on, its card says so — "Access
+needed for example.com (and its subdomains)…" — and shows a **Grant** button
+naming exactly what it will ask for. Pressing it opens the browser's
+permission prompt for those domains and their subdomains only: one extra
+click per new domain, not once for everything, and only when you choose.
+Declining leaves the profile saved and the card still saying what it needs;
+until then its headers do not apply on those domains.
 
 Subdomains are part of the grant because they are part of the rule: a profile
 on `example.com` also applies to `api.example.com`, and the permission has to
@@ -150,16 +155,18 @@ Why:
   the Chrome Web Store; asking for nothing until it's needed avoids that by
   construction, not by explanation.
 
-This costs one extra permission prompt the first time you scope a profile to
-a new domain. That's the tradeoff, made deliberately.
+This costs one extra click, on Grant, the first time you scope a profile to a
+new domain. That's the tradeoff, made deliberately. Through v0.3.0 the prompt
+came at the end of Save instead; v0.4.0 separated the two, so that the
+prompt is always the first thing a click does (AR-04).
 
 A note on the prompt's wording: Chrome phrases every host grant as "read and
 change your data" on the site. That describes the permission class, not this
 extension — with `declarativeNetRequest` only, the browser applies the rules
 itself and no extension code observes any request. The manifest is the proof.
 
-A note on prompts that don't appear: re-adding a domain you previously removed
-may produce **no dialog at all**. The grant is still acquired — Chrome appears
+A note on prompts that don't appear: pressing Grant for a domain you previously
+removed may produce **no dialog at all**. The grant is still acquired — Chrome appears
 to suppress the prompt for a host you have already consented to for this
 extension. Nothing is hidden from you when this happens: the popup's dot,
 `chrome.permissions.contains()` and `chrome.permissions.getAll()` all agree

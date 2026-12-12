@@ -367,3 +367,74 @@ this heading is edited after commit.*
   → HeaderWright → Details → Site access.`; the console logs the same text
   with `Error: You cannot remove required permissions.`; no uncaught page
   error (B6 had one).
+
+### Commit 5
+
+- **P5-red — CORRECT.** With the two checks added and README unchanged,
+  `node test/selftest.mjs` read both as `FAIL` and `selftest: 2 of 728
+  checks FAILED`.
+- **After — CORRECT.** `selftest: 728/728 checks passed`. README's
+  Permissions section: its first paragraph now says Save stores the profile,
+  the card says what access it needs and shows a Grant button naming exactly
+  what it asks for, and a decline leaves the profile saved; the tradeoff
+  paragraph says the extra click is on Grant and that v0.3.0 and earlier
+  prompted at the end of Save; the suppressed-dialog note says "pressing
+  Grant for a domain you previously removed". The prompt-wording note was
+  already about the prompt itself and needed no change. `EXPECTED_CHECKS`
+  726 → 728. No existing check or mutant changed.
+
+### The tree after commit 5
+
+- **P-tree — CORRECT.** `node test/verify.mjs`: all 7 gates pass, `tree:
+  728 checks, 273 mutation scenarios, 7 gates`, `ALL AUTOMATED GATES PASS —
+  no browser evidence is included`; the syntax gate over 26 files. Across
+  the five commits, one existing check (F002's chip check) and two existing
+  mutants (the chip mutant in `mutate-grants.py`, the string-literal
+  mutant's expect) were edited, as recorded under commit 2.
+
+### §3, the container, at commit 5
+
+Chrome for Testing 158.0.8127.107, headless, Linux; `extension/` as at
+commit 5, unpacked; the stand-in as in §0. Run 2026-12-12 in CT.
+
+- **C1 — CORRECT.** Save on `hw.test, other.test` with `request` recorded:
+  `[]`, no call. The editor closed and the card showed (my probe's check of
+  the editor by id named the wrong element and threw; the card being drawn
+  in the list is the observation).
+- **C2 — CORRECT.** The line `Access needed for hw.test and other.test (and
+  their subdomains). Header changes won't apply on those domains until you
+  grant access.`, id `access-needed-1`; the button `Grant access to 2
+  domains`, `aria-describedby` `access-needed-1`; both chips buttons; the
+  readback note `No rule registered for this profile`; footer `1 profile ·
+  0/2 domains granted · registered 0 · 1 not registered`, hover text `Not
+  registered: profile 1`, as B2.
+- **C3 — CORRECT.** `document.activeElement` was that Grant button, before
+  and after the toggle.
+- **C4 — CORRECT.** Grant with `request` resolving `false`: one call, with
+  `["*://*.hw.test/*","*://*.other.test/*","*://hw.test/*","*://other.test/*"]`
+  (B1's four); `#access-notice` hidden and empty; the line unchanged.
+- **C5 — CORRECT.** With `request` rejecting `Error("boom")`:
+  `#access-notice` shown, `Could not request access: boom`, `role="alert"`.
+- **C6 — CORRECT.** In the stand-in: no `request()` on Save; the Header
+  rules table with B4's row, the line `Access needed for other.test (and its
+  subdomains). Header changes won't apply on that domain until you grant
+  access.`, and the button `Grant access to other.test`; chips `hw.test` a
+  span and `other.test` a button; footer `1 profile · 1/2 domains granted ·
+  registered 1`, as B4.
+- **C7 — CORRECT.** Delete in the stand-in, `remove` not replaced: no cards;
+  `#access-notice` reads `Could not remove access to *://hw.test/*,
+  *://*.hw.test/*. Remove it in chrome://extensions → HeaderWright → Details
+  → Site access.`; no page error.
+- **C8 — CORRECT.** The worker in the stand-in at install, no profile:
+  `HeaderWright: revoking 2 host grant(s) no profile references —
+  *://*.hw.test/*, *://hw.test/*`, then `HeaderWright: could not remove
+  host grant(s) *://*.hw.test/*, *://hw.test/* — You cannot remove required
+  permissions.` (B7's `grant reconciliation failed` no longer appears: the
+  refusal is now handled, not thrown).
+- No page error in any run.
+
+**Every prediction in this file held,** with the departures recorded above:
+commit 2's unpredicted edits (one check and two mutants) and commit 4's
+first-version slip. Left to the sitting on Chrome 158, as §3 says: the real
+dialog for the Grant button, the popup closing on it, a real decline, Import
+with a new domain, and the stale-scope revoke.

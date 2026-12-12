@@ -135,7 +135,7 @@ import * as platformFloor from "./platform-floor.mjs";
 // to {}. Absent, or missing an export, it reads as FAIL lines, not a crash.
 const budgetLib = await import("../extension/lib/budget.js").catch(() => ({}));
 
-const EXPECTED_CHECKS = 726;
+const EXPECTED_CHECKS = 728;
 
 let passed = 0;
 let failed = 0;
@@ -4909,6 +4909,20 @@ check("V4-6: popup.js calls no chrome.permissions.remove() of its own",
   !/chrome\.permissions\.remove\(/.test(popupJs));
 check("V4-7: sw.js calls no chrome.permissions.remove() of its own",
   !/chrome\.permissions\.remove\(/.test(swJs));
+
+// Commit 5, V4-8: README's Permissions section says Save, then Grant. Read
+// from the section's heading to the next, whitespace collapsed.
+const v040Permissions = (() => {
+  const start = readmeText.indexOf("## Permissions");
+  if (start < 0) return "";
+  const next = readmeText.indexOf("\n## ", start + 1);
+  return readmeText.slice(start, next < 0 ? undefined : next).replace(/\s+/g, " ");
+})();
+check("V4-8: README's Permissions section no longer says adding a profile prompts",
+  v040Permissions !== "" &&
+    !v040Permissions.includes("the browser prompts for permission on that domain"));
+check("V4-8: README's Permissions section names Save and the Grant button",
+  /\bSave\b/.test(v040Permissions) && /\bGrant\b/.test(v040Permissions));
 
 // -------------------------------------------------------------- result
 
