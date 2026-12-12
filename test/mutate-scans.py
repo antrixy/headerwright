@@ -165,6 +165,13 @@ MUTATIONS = [
     ("V4 the request pattern quoted in a comment, code unchanged", POP, 0,
      "    // Fixed at render (V4-3): the click asks for exactly what the line says,",
      "    // The rule: runMutation(async () => { const outcome = await requestAccess(...\n    // Fixed at render (V4-3): the click asks for exactly what the line says,"),
+
+    # ---- v0.4.0, P4.6. popup.js must not call chrome.permissions.remove()
+    # itself (AR-13a goes through removeOrigins). The call quoted in a
+    # comment, code unchanged, must not move the count.
+    ("V4 a direct remove() call quoted in a comment, code unchanged", POP, 0,
+     "    // AR-13a (V4-6): Chrome can keep a grant and say so only through the",
+     "    // Before v0.4.0: await chrome.permissions.remove({ origins });\n    // AR-13a (V4-6): Chrome can keep a grant and say so only through the"),
 ]
 
 backup = {}

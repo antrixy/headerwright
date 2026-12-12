@@ -349,3 +349,40 @@ export function requestAccess(request, origins) {
     (error) => ({ error }),
   );
 }
+
+// ------------------------------------------------------- v0.4.0: AR-13a
+//
+// permissions.remove() resolves false, or rejects, when Chrome keeps the
+// grant: a required permission, say, which "You cannot remove required
+// permissions." names. Before v0.4.0 both callers discarded the result, so a
+// revoke that did not happen read exactly like one that did (V4-6, V4-7).
+
+/**
+ * Removes `origins` and says whether Chrome actually did. Never throws.
+ *
+ * @param {(opts: {origins: string[]}) => Promise<boolean>} remove
+ * @param {string[]} origins
+ * @returns {Promise<{ok: true} | {ok: false, origins: string[], error: unknown}>}
+ */
+export async function removeOrigins(remove, origins) {
+  if (!origins || origins.length === 0) return { ok: true };
+  try {
+    const removed = await remove({ origins });
+    if (removed) return { ok: true };
+    return { ok: false, origins, error: new Error("remove() returned false") };
+  } catch (error) {
+    return { ok: false, origins, error };
+  }
+}
+
+/**
+ * The popup's notice for a failed removal, word for word as frozen in
+ * test/PREDICTIONS-2026-12-12-v040.md §1.
+ *
+ * @param {string[]} origins
+ * @returns {string}
+ */
+export function removalFailureText(origins) {
+  return `Could not remove access to ${origins.join(", ")}. ` +
+    "Remove it in chrome://extensions → HeaderWright → Details → Site access.";
+}

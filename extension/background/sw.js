@@ -14,6 +14,7 @@ import {
 import {
   originsForDomain,
   staleManagedOrigins,
+  removeOrigins,
 } from "../lib/grants.js";
 import {
   findCollisions,
@@ -428,7 +429,19 @@ async function reconcileHostGrants() {
       `HeaderWright: revoking ${stale.length} host grant(s) no profile ` +
         `references — ${stale.join(", ")}`
     );
-    await chrome.permissions.remove({ origins: stale });
+    // AR-13a (V4-7): a worker has no UI, so a removal Chrome refused is
+    // logged, naming the origins; the next sweep tries again.
+    const result = await removeOrigins(
+      chrome.permissions.remove.bind(chrome.permissions),
+      stale,
+    );
+    if (!result.ok) {
+      const err = result.error;
+      console.error(
+        `HeaderWright: could not remove host grant(s) ${result.origins.join(", ")} — ` +
+          (err && err.message ? err.message : String(err))
+      );
+    }
     // No syncRules() call needed: permissions.onRemoved fires below.
   } catch (err) {
     // A failed sweep must not take the sync with it. The invariant stays

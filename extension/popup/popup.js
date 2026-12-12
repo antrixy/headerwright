@@ -34,6 +34,8 @@ import {
   accessNeededText,
   grantButtonLabel,
   requestAccess,
+  removeOrigins,
+  removalFailureText,
 } from "../lib/grants.js";
 import {
   findCollisions,
@@ -319,8 +321,18 @@ async function reconcileGrants(previousProfiles, nextProfiles) {
     // an observation into a load-bearing assumption for the privacy
     // invariant, and the state map already knows the true answer.
     const origins = toRevoke.flatMap((d) => state.get(d)?.heldOrigins || []);
-    if (origins.length > 0) {
-      await chrome.permissions.remove({ origins });
+    // AR-13a (V4-6): Chrome can keep a grant and say so only through the
+    // result. A removal that did not happen is shown, never passed off as
+    // done: the chips re-render from what Chrome holds, and the notice says
+    // what is still held and where to remove it.
+    const result = await removeOrigins(
+      chrome.permissions.remove.bind(chrome.permissions),
+      origins,
+    );
+    if (!result.ok) {
+      const text = removalFailureText(result.origins);
+      console.error(`HeaderWright: ${text}`, result.error);
+      showAccessNotice(text);
     }
   }
 

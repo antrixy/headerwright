@@ -344,3 +344,26 @@ this heading is edited after commit.*
   `chrome.permissions.onAdded.addListener(reconcileHostGrants)` beside the
   existing listeners, with a comment naming AR-13b. No existing check or
   mutant changed.
+
+### Commit 4
+
+- **P4-red — CORRECT.** With the seven checks added and the product
+  unchanged, `node test/selftest.mjs` read all seven as `FAIL` and
+  `selftest: 7 of 726 checks FAILED`.
+- **After — CORRECT, after one correction of my own.** The first version of
+  the change passed `(opts) => chrome.permissions.remove(opts)` to
+  `removeOrigins`, which still contains `chrome.permissions.remove(`, so P4.6
+  and P4.7 failed (`2 of 726`). Both sites now pass the bound reference,
+  `chrome.permissions.remove.bind(chrome.permissions)`: neither calls
+  `remove()` itself, which is what the two checks say. Then `selftest:
+  726/726 checks passed`; `node test/verify.mjs`: all 7 gates pass, `tree:
+  726 checks, 273 mutation scenarios, 7 gates`. `EXPECTED_CHECKS` 719 → 726.
+  The P4.6 mutant was added as predicted (expect 0, observed 0); mutation
+  scenarios 272 → 273, as predicted. No existing check or mutant changed.
+- **A look in the container, not a prediction.** Chrome for Testing 158,
+  the stand-in, Delete of a profile on `hw.test` with `remove()` not
+  replaced: the profile is gone; `#access-notice` reads `Could not remove
+  access to *://hw.test/*, *://*.hw.test/*. Remove it in chrome://extensions
+  → HeaderWright → Details → Site access.`; the console logs the same text
+  with `Error: You cannot remove required permissions.`; no uncaught page
+  error (B6 had one).

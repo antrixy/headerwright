@@ -135,7 +135,7 @@ import * as platformFloor from "./platform-floor.mjs";
 // to {}. Absent, or missing an export, it reads as FAIL lines, not a crash.
 const budgetLib = await import("../extension/lib/budget.js").catch(() => ({}));
 
-const EXPECTED_CHECKS = 719;
+const EXPECTED_CHECKS = 726;
 
 let passed = 0;
 let failed = 0;
@@ -4872,6 +4872,43 @@ check("V4-3: a freshly granted pair that no profile references is stale",
     "*://kept.test/*", "*://*.kept.test/*",
     "*://gone.test/*", "*://*.gone.test/*",
   ]).slice().sort()) === JSON.stringify(["*://*.gone.test/*", "*://gone.test/*"]));
+
+// Commit 4, V4-6 and V4-7: AR-13a. A remove() that resolves false or throws
+// is an error at both sites, and access is never reported as revoked when
+// the removal did not happen.
+async function v040RemoveChecks() {
+  const run = async (remove, origins) => {
+    const p = v040Call("removeOrigins", remove, origins);
+    if (!p || typeof p.then !== "function") return undefined;
+    try { return await p; } catch { return undefined; }
+  };
+  const pair = ["*://hw.test/*", "*://*.hw.test/*"];
+  const ok = await run(async () => true, pair);
+  check("V4-6: removeOrigins reports a removal Chrome confirmed",
+    ok !== undefined && ok.ok === true);
+  const declined = await run(async () => false, pair);
+  check("V4-6: removeOrigins reports remove() resolving false as a failure",
+    declined !== undefined && declined.ok === false &&
+      JSON.stringify(declined.origins) === JSON.stringify(pair) &&
+      declined.error instanceof Error && declined.error.message === "remove() returned false");
+  const refusal = new Error("You cannot remove required permissions.");
+  const thrown = await run(async () => { throw refusal; }, pair);
+  check("V4-6: removeOrigins reports a rejected remove() as a failure, with that error",
+    thrown !== undefined && thrown.ok === false &&
+      JSON.stringify(thrown.origins) === JSON.stringify(pair) && thrown.error === refusal);
+  let called = false;
+  const none = await run(async () => { called = true; return true; }, []);
+  check("V4-6: removeOrigins with no origins succeeds without calling remove()",
+    none !== undefined && none.ok === true && called === false);
+}
+await v040RemoveChecks();
+check("V4-6: removalFailureText names the origins and where to remove them",
+  v040Call("removalFailureText", ["*://hw.test/*", "*://*.hw.test/*"]) ===
+    "Could not remove access to *://hw.test/*, *://*.hw.test/*. Remove it in chrome://extensions → HeaderWright → Details → Site access.");
+check("V4-6: popup.js calls no chrome.permissions.remove() of its own",
+  !/chrome\.permissions\.remove\(/.test(popupJs));
+check("V4-7: sw.js calls no chrome.permissions.remove() of its own",
+  !/chrome\.permissions\.remove\(/.test(swJs));
 
 // -------------------------------------------------------------- result
 
