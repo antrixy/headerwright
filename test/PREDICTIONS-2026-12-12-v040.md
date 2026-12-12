@@ -280,3 +280,15 @@ after the code, with its own predictions, frozen before Chrome opens.
 
 *Recorded here as the work runs, one entry per prediction id. Nothing above
 this heading is edited after commit.*
+
+### Commit 1
+
+- **P1-red — CORRECT.** With the two checks added and the product unchanged,
+  `node test/selftest.mjs` read `FAIL: V4-1: reconcileGrants() never calls
+  permissions.request()` and `selftest: 1 of 702 checks FAILED`. P1.2 passed.
+- **After — CORRECT.** `selftest: 702/702 checks passed`; `node
+  test/verify.mjs`: all 7 gates pass, `tree: 702 checks, 270 mutation
+  scenarios, 7 gates`. `EXPECTED_CHECKS` 700 → 702. `reconcileGrants()` no
+  longer destructures `toRequest` and ends after its revoke; its comment
+  block says why. `originsFor` stays imported in `popup.js` for commit 2's
+  Grant button. No existing check changed.

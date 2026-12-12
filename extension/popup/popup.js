@@ -274,21 +274,18 @@ async function grantStateFor(domains) {
  * pure and lives in lib/grants.js; this function is only the chrome.*
  * wiring around it.
  *
+ * REVOKE ONLY, from v0.4.0 (AR-04, ruled V4-1). Save and Import used to end
+ * here with chrome.permissions.request() for every domain the change added:
+ * a native dialog at the end of unbounded storage, render and collision work
+ * inside one click, correct only while that work stayed fast enough to keep
+ * the gesture. A domain the change adds is now stored ungranted, and the
+ * card's Grant button asks for it as the first thing its own click does.
+ * diffDomainGrants() still reports toRequest; this path no longer acts on it.
+ *
  * MUST be called AFTER the profile write and after renderList(). Callers
  * reach it through runThenAlways(renderList, ...), so a failed render cannot
- * skip it (FINDING-046). Ordering rules, both load-bearing:
- *
- *  - Persist first (the v0.1.0 Bug record). chrome.permissions.request()
- *    opens a native dialog that closes the popup and destroys this JS
- *    context; nothing after it may be load-bearing. sw.js's
- *    permissions.onAdded/onRemoved listeners close the loop unaided.
- *
- *  - remove() BEFORE request(). request() is KNOWN to destroy the context;
- *    remove() is only believed not to (it should not open a dialog), and
- *    that belief is unverified as of 0.1.1. The known-dangerous call goes
- *    last. The consequences are asymmetric too: a lost request() is
- *    visible as a gray dot the user can retry, while a lost remove()
- *    leaves a stale grant behind silently, which is finding 1's symptom.
+ * skip it (FINDING-046): a lost remove() leaves a stale grant behind
+ * silently, which is finding 1's symptom.
  */
 async function reconcileGrants(previousProfiles, nextProfiles) {
   const state = await grantStateFor([
@@ -305,7 +302,7 @@ async function reconcileGrants(previousProfiles, nextProfiles) {
     .filter(([, s]) => s.heldOrigins.length > 0)
     .map(([d]) => d);
 
-  const { toRequest, toRevoke } = diffDomainGrants({
+  const { toRevoke } = diffDomainGrants({
     previousProfiles,
     nextProfiles,
     grantedDomains,
@@ -323,22 +320,7 @@ async function reconcileGrants(previousProfiles, nextProfiles) {
     }
   }
 
-  if (toRequest.length === 0) {
-    if (toRevoke.length > 0) await renderList();
-    return;
-  }
-
-  // User-gesture requirement still holds. Everything between the click and
-  // this call is storage reads/writes and permissions.contains() checks —
-  // sub-millisecond each, well inside the transient-activation window.
-  const granted = await chrome.permissions.request({
-    origins: originsFor(toRequest),
-  });
-
-  // Only reachable when no dialog was shown, or after it resolves with the
-  // popup still alive. The domain dots and status line are the truth
-  // display either way.
-  if (granted) await renderList();
+  if (toRevoke.length > 0) await renderList();
 }
 
 // ------------------------------------------------------------ list view

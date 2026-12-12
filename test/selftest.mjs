@@ -131,7 +131,7 @@ import * as platformFloor from "./platform-floor.mjs";
 // to {}. Absent, or missing an export, it reads as FAIL lines, not a crash.
 const budgetLib = await import("../extension/lib/budget.js").catch(() => ({}));
 
-const EXPECTED_CHECKS = 700;
+const EXPECTED_CHECKS = 702;
 
 let passed = 0;
 let failed = 0;
@@ -4763,6 +4763,29 @@ await debounceChecks();
 await profileDigestChecks();
 await ar02Checks();
 await dr02Checks();
+
+// ---------------------------------------------- v0.4.0: the Grant control
+//
+// Ruled 2026-12-12 (V4-1 to V4-9, LEDGER.md "Decision record — v0.4.0");
+// predictions frozen at dda2d2d (test/PREDICTIONS-2026-12-12-v040.md), each
+// commit's checks run red first. A function body is cut from the comment-
+// stripped source at its declaration and ends at the first line that is a
+// lone closing brace, which is how every top-level function here is written.
+
+const v040Body = (src, declaration) => {
+  const start = src.indexOf(declaration);
+  if (start < 0) return null;
+  const end = src.indexOf("\n}\n", start);
+  return end < 0 ? null : src.slice(start, end + 2);
+};
+
+// Commit 1, V4-1: Save and Import store profiles and never ask. The revoke
+// stays: reconcileGrants() is still how a removed domain loses its grant.
+const v040Reconcile = v040Body(popupJs, "async function reconcileGrants(");
+check("V4-1: reconcileGrants() never calls permissions.request()",
+  v040Reconcile !== null && !/permissions\.request\(/.test(v040Reconcile));
+check("V4-1: reconcileGrants() still revokes",
+  v040Reconcile !== null && /permissions\.remove\(|removeOrigins\(/.test(v040Reconcile));
 
 // -------------------------------------------------------------- result
 
