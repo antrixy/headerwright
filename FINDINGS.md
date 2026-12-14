@@ -2919,3 +2919,19 @@ it in the popup; or nothing, since it is Chrome's behaviour. There is no
 
 **The lesson.** "Revoked" means revoked from the active set. A test that
 needs a dialog needs a domain never approved in that profile.
+
+**Correction, 2026-12-14.** The silent re-grant is not new, and this entry
+was written without reading the records that say so. Sitting B concluded,
+and sitting C (2026-08-29) confirmed and bounded, that a request for a
+previously accepted origin is silent, that a never-accepted origin always
+prompts, and that a denial does not prime (`test/EVIDENCE.md`, *O-1 /
+approval-cache, restated for the clean profile*). FINDING-024's entry and
+v0.1.7's GitHub release notes say the same, and it is why sittings use fresh
+hosts in a new profile. The v0.4.0 runbook kept that rule: `other.test` was
+fresh, and only Row B's accidental Allow primed it; `deny.test`, never
+accepted, prompted. What this entry adds is the cause, from Chrome's
+documentation and Chromium's source (`REMOVE_SOFT` keeps the origin in the
+granted set), and that since Chrome 130 Site access on `chrome://extensions`
+keeps listing a domain HeaderWright has revoked, with nothing to tell it from
+an active grant. Effect 2 and the lesson's second sentence restate sitting
+C's rule. The text above is left as written.
