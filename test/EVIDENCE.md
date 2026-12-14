@@ -10,6 +10,73 @@ from.
 
 ---
 
+# The v0.4.0 sitting — the Grant control on Chrome 158 (2026-12-12 to 2026-12-14)
+
+AR-04's Grant control and AR-13a, run in a real browser. The predictions
+were frozen in `test/RUNBOOK-2026-12-12-v040-sitting.md`, committed at
+`90b20b5` before Chrome opened. Its Outcomes section gives a verdict per
+prediction and every departure. This entry is what was observed.
+
+### Environment
+
+| | |
+|---|---|
+| Build | main's `extension/` at `90b20b5` (code as at `b4c95e0`), loaded UNPACKED from `~/headerwright/extension`; manifest `0.3.0`; all 19 files hash-identical to the runbook's list |
+| Extension ID | `khjeofpciphjaclledledepfppaiicnf` (the unpacked ID for that path) |
+| Also installed | nothing. Google Docs Offline, Chrome's default, was removed first |
+| Profile | `hw-v040`, `Profile 27`, new for this sitting, signed out |
+| Chrome | **158.0.8127.108**, read on `chrome://version` in this profile before any row. A Chrome update was waiting from Row D on and was not applied |
+| OS | not re-read for this sitting; dark mode |
+| Instruments | none (SV3): a grant shows as a registered rule in the card's table and in `getDynamicRules()` |
+| Tree | `90b20b5`, `728 checks, 273 mutation scenarios, 7 gates` |
+| When | 2026-12-12 15:30 CT to 2026-12-14 09:15 CT, breaks 16:19–17:17 CT and 18:01 CT (12-12) to 09:06 CT (12-14), Chrome left open throughout |
+
+### What was seen
+
+| step | observed |
+| --- | --- |
+| Save of `probe` on `hw.test`, no DevTools attached | **no dialog**; the popup stayed open; the card: `Off — nothing registered`, *Access needed for hw.test (and its subdomains). Header changes won't apply on that domain until you grant access.*, **Grant access to hw.test**, a gray chip; `0/1 domain granted` |
+| Enter, straight after a Save | Chrome's dialog, *Read and change your data on all hw.test sites and hw.test*; the popup closed. On the first try Enter did nothing because the operator had left Chrome's window; on the redo (Edit, Save, Enter) it worked |
+| After Allow | the line and button gone, the chip green, `1/1 domain granted`; toggle ON gave the Header rules table and `registered 1`, badge `ON`. Grants `*://*.hw.test/*`, `*://hw.test/*`; one rule for `["hw.test"]` |
+| Adding `other.test` to a granted profile | no dialog; the table stays; the line and button for `other.test` alone; `1/2 domains granted · registered 1` |
+| Grant for `other.test` | the dialog named `other.test` alone. Allow was clicked by mistake |
+| `other.test` removed from the console, then Grant again | **no dialog: granted silently** (FINDING-056) |
+| Grant for a never-approved `deny.test`, then Deny | the popup unchanged, the line and button still there, no notice: a decline is silent. Grants unchanged |
+| Site access on `chrome://extensions` | `*://*.hw.test/*` and `*://*.other.test/*` listed alike; `other.test` revoked by the extension, `deny.test` absent |
+| Import of `hw-v040-import.json`, Replace | an inline confirmation; no dialog; `imported` shows the access line and button for `import.test`; no grant added. Footer amber `… · 1 not registered`, badge `!` |
+| Request for `stale.test` from the console, Allow | the dialog named `stale.test`; within two seconds the grant was gone, and the worker logged `HeaderWright: revoking 2 host grant(s) no profile references — *://*.stale.test/*, *://stale.test/*` |
+| Delete both profiles | the empty list, no notice; grants `[]`, rules `[]` |
+
+**No counted prediction was wrong:** all sixteen held. Two departures, the
+A-3 redo and Row B's accidental Allow, are recorded in the Outcomes section.
+
+### Observed, and not predicted
+
+- **The soft revoke (FINDING-056).** `chrome.permissions.remove()` takes an
+  origin out of the extension's active set only. A later
+  `permissions.request()` for it is granted without a dialog, and Site
+  access keeps listing it.
+- **Focus.** After Save, the Grant button showed a focus ring in Row B's and
+  the deny.test screenshots, but not in A-2's. Enter reaches the popup only
+  while Chrome's window has focus.
+- **The worker's log line shows in an extension page's console too:** the
+  `stale.test` revoke line appeared in the popup tab's DevTools, attributed
+  to `sw.js:428`, before the worker's own DevTools was opened, and it was
+  in the worker's console when that was opened afterwards.
+- **After Import, the footer turns amber** with `1 not registered`, and the
+  badge shows an amber `!`: v0.3.0's warning for a profile with no
+  registered rule.
+- **The granted chip uses a monospace font;** the ungranted chip doesn't.
+
+### Not read
+
+- The failed-removal notice (SV9): container evidence only (C7, C8).
+- The OS version for this sitting.
+- The popup DevTools' Issues count read 1, then 5 with the editor filled.
+  It was not opened.
+
+---
+
 # GATE-0e — the published v0.3.0 in a clean profile (2026-12-11)
 
 The release gate for v0.3.0, a new row as GATE-0b to GATE-0d were (G1's

@@ -2874,3 +2874,48 @@ the card with its table.
 **The lesson.** A to-do tied to a release by its slice's name stays with the
 name when the releases are reordered. Tie it to the change it waits on: here,
 any release that changes how the card looks.
+
+**FINDING-056 — HeaderWright's revoke is a soft revoke: Chrome gives the
+grant back without a dialog, and Site access keeps listing it.** Observed
+on 2026-12-12 in the v0.4.0 sitting, Row B's recovery.
+
+**Symptom.** In profile `hw-v040`, `other.test` had been approved once in
+Chrome's dialog. It was then removed with `chrome.permissions.remove()` (the
+call `reconcileGrants()` and the worker's sweep make), and `getAll()` no
+longer returned it. **Grant access to other.test** then granted it again
+with no dialog. Later, with `other.test` removed again by a Save, Site
+access on `chrome://extensions` still listed `*://*.other.test/*` beside the
+active `*://*.hw.test/*`, with nothing to tell them apart.
+
+**Cause.** Chrome's documented behaviour. Chrome keeps two sets per
+extension: the active permissions, and the granted permissions, everything
+the user has approved and not revoked themselves. `permissions.remove()`
+called by the extension removes from the active set only (Chromium's
+`REMOVE_SOFT`); a removal made by the user in Chrome's own UI is meant to
+remove from both. A later `request()` for a permission in the granted set
+needs no prompt. Since Chrome 130, `chrome://extensions` shows the granted
+set, not the active one. Sources: Chrome's permissions API docs ("After a
+permission has been removed, calling permissions.request() usually adds the
+permission back without prompting the user."); Chromium's
+`extensions/docs/permissions.md`; `permissions_updater.h` (`REMOVE_SOFT`,
+`REMOVE_HARD`); the Chrome 130 PSA on the chromium-extensions group.
+
+**Effect on HeaderWright.**
+1. Nothing that HeaderWright reports is wrong: the card, the footer and
+   `getAll()` all read the active set, and the extension cannot use a
+   soft-revoked origin.
+2. A domain removed from every profile and later added back is granted by
+   one click with no dialog. The Grant button still asks first, so nothing
+   is granted without a user action.
+3. A user who checks Site access after deleting a profile sees the domain
+   still listed, and may think HeaderWright kept access. Only Chrome's own
+   UI can remove it from the granted set.
+4. The sitting's own predictions assumed a dialog on every Grant. That holds
+   only for a domain never approved in the profile.
+
+**Fix.** Not decided. Options: say it in README's Permissions section; say
+it in the popup; or nothing, since it is Chrome's behaviour. There is no
+`permissions.remove()` option for a hard revoke.
+
+**The lesson.** "Revoked" means revoked from the active set. A test that
+needs a dialog needs a domain never approved in that profile.

@@ -451,3 +451,129 @@ tag, the package, DR-07's text) follows the evidence commit.
 
 *Recorded here during the sitting, one entry per prediction id. Nothing above
 this heading is edited after commit.*
+
+Recorded 2026-12-12 15:30 CT to 2026-12-14 09:15 CT (2026-12-12 21:30 UTC to
+2026-12-14 15:15 UTC), with two breaks: 16:19–17:17 CT on 2026-12-12 between
+PRE-4 and A-1, and 18:01 CT 2026-12-12 to 09:06 CT 2026-12-14 (00:01 UTC
+2026-12-13 to 15:06 UTC 2026-12-14) between Row C and Row D. Sections above
+are unedited from `90b20b5`. The full observations are in `test/EVIDENCE.md`,
+*The v0.4.0 sitting — the Grant control on Chrome 158*.
+
+**No counted prediction was wrong.** All sixteen held: PRE-P2, PRE-P3, A-P1,
+A-P2, A-P4, A-P5, A-P6, A-P7, B-P1, B-P2, B-P3, B-P5, C-P2, C-P4, D-P2,
+E-P2. A-P4 held on a redo (below). B-P4 and B-P5 were read against
+`deny.test`, not `other.test` (below). Of the recorded ones, A-P3 was not
+seen and the rest held.
+
+**Clock times are the send times of the operator's messages**, to the
+minute. Every result arrived as a screenshot unless a line says otherwise.
+
+### Breaks
+
+- The operator said at the start that breaks would be taken, and that
+  Chrome would not be closed and the Mac not rebooted. J10's terms (GATE-0e)
+  were applied on that statement: no checks after a break. Confirmed
+  after the long break at 09:06 CT 2026-12-14: Chrome had stayed open and
+  the Mac had not been rebooted.
+
+### Before Chrome
+
+- 15:30: `HEAD` = `origin/main` = `90b20b500b173bed6db1d3cb6456632e3ed62145`.
+- 15:33: verify passed: 728 checks, 273 mutation scenarios, 7 gates.
+- 15:37: the fixture `~/hw-v040-import.json` written, sha256 `3b17cf38…`, OK.
+
+### PRE
+
+- PRE-1, 15:59: Chrome `158.0.8127.108`; Profile Path `…/Chrome/Profile 27`.
+- **PRE-P1 CORRECT** (16:12), recorded: only Google Docs Offline, enabled.
+  It was then removed and the list was empty.
+- **PRE-P2 CORRECT** (16:14): `HeaderWright — Modify HTTP Headers`, `0.3.0`,
+  `khjeofpciphjaclledledepfppaiicnf`, no Errors button. The icon carries
+  Chrome's red unpacked mark; noted.
+- **PRE-P3 CORRECT** (16:18): `["khjeofpciphjaclledledepfppaiicnf","0.3.0","116",19,[]]`.
+- **PRE-P4 CORRECT** (16:19), recorded: `[["hw:sync"],[],0,"0 profiles · 0/0 domains granted · paused","Off"]`.
+
+### Row A
+
+- A-1 (17:20): the form check read `["probe","hw.test",["X-HW-Probe","request","set","present"]]`.
+  DevTools closed at 17:21; the popup stayed open with the form intact.
+- **A-P1 CORRECT** (17:21).
+- **A-P2 CORRECT** (17:21): every element, in order, the line word for word.
+- **A-P3 NOT SEEN**, recorded: no focus ring visible in A-2's screenshot.
+- **A-P4: departure, then CORRECT on a redo.** At 17:24 Enter did nothing:
+  the operator had moved to another window to report A-2, so the key never
+  reached the popup. Redo at 17:25, a step the runbook does not have:
+  **Edit** on `probe`, no change, **Save profile**, then Enter at once with
+  no other window touched. The dialog read *"HeaderWright — Modify HTTP
+  Headers" has requested additional permissions. It could: Read and change
+  your data on all hw.test sites and hw.test*, and the popup closed. A
+  dialog reached by Enter puts the focus on the Grant button after Save
+  (A-P3's counted form). Allowed at 17:26.
+- **A-P5 CORRECT** (17:26).
+- **A-P6 CORRECT** (17:27).
+- **A-P7 CORRECT** (17:28): `[["*://*.hw.test/*","*://hw.test/*"],[["hw.test"]],0,true]`.
+
+### Row B
+
+- **B-P1 CORRECT** (17:31).
+- **B-P2 CORRECT** (17:31). The Grant button showed a focus ring; noted.
+- **B-P3 CORRECT** (17:32): the dialog named `other.test`.
+- **Departure: Allow was clicked, not Deny** (17:32): `other.test` granted,
+  `2/2 domains granted`. B-P4 and B-P5 could not run as written.
+- **Recovery, approved 17:42:** from the popup's console,
+  `chrome.permissions.remove` for the two `other.test` origins returned
+  `true`, and the grants read `["*://*.hw.test/*","*://hw.test/*"]`. The
+  card was back in B-P2's state at 17:43.
+- **The silent re-grant** (17:44): **Grant access to other.test** opened no
+  dialog, and `other.test` was granted again. Chrome keeps an origin the
+  user approved in its granted set after `permissions.remove()`
+  (FINDING-056). Row B could not produce a Deny for `other.test` in this
+  profile.
+- **Ruled 17:45 by the operator:** run Row B's Deny on a domain never
+  approved, `deny.test`, and look into the silent re-grant. At 17:48,
+  `probe` edited to `hw.test, deny.test` and saved: no dialog, the
+  `deny.test` line and button, chips `deny.test` gray and `hw.test` green,
+  `1/2 domains granted · registered 1`. At 17:49 the dialog named
+  `deny.test`, and **Deny** was clicked.
+- **B-P4 CORRECT** (17:49), recorded, against `deny.test`.
+- **B-P5 CORRECT** (17:51), against `deny.test`: `["Access needed for deny.test (and its subdomains). Header changes won't apply on that domain until you grant access.","Grant access to deny.test",true,"",["*://*.hw.test/*","*://hw.test/*"]]`.
+  Only the domain differs from the frozen prediction.
+
+### Not in the runbook: Site access (17:52)
+
+`chrome://extensions` → HeaderWright → Details → Site access listed
+`*://*.hw.test/*` and `*://*.other.test/*`, each with a toggle drawn alike;
+`deny.test` was not listed. Recorded, not counted.
+
+### Row C
+
+- **C-P1 CORRECT** (17:54), recorded. Shown inline in the popup.
+- **C-P2 CORRECT** (17:54).
+- **C-P3 CORRECT** (17:54), recorded. Not predicted: the footer amber,
+  `2 profiles · 1/2 domains granted · registered 1 · 1 not registered`, and
+  the badge an amber `!`.
+- **C-P4 CORRECT** (17:55).
+
+### Row D
+
+- 09:06 CT 2026-12-14: resumed. A Chrome update was waiting (*Finish
+  update*) and was not applied before Row E ended.
+- **D-P1 CORRECT** (09:07): the console request opened the dialog; no
+  user-gesture error.
+- **D-P2 CORRECT** (09:09): the request returned `true`; the grants read
+  `["*://*.hw.test/*","*://hw.test/*"]`.
+- **D-P3 CORRECT** (09:11), recorded: the worker's console showed
+  `HeaderWright: revoking 2 host grant(s) no profile references — *://*.stale.test/*, *://stale.test/*`
+  at `sw.js:428`, and no `could not remove` line. The same line had already
+  shown in the popup tab's console at 09:09.
+
+### Row E
+
+- **E-P1 CORRECT** (09:14), recorded.
+- **E-P2 CORRECT** (09:15): `[[],[],true]`.
+
+### Leftover state
+
+The `hw-v040` profile and `~/hw-v040-import.json` stay until this commit is
+pushed (SV1). The profile's granted set still holds at least `hw.test` and
+`other.test` (FINDING-056).
