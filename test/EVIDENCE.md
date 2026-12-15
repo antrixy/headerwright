@@ -10,6 +10,61 @@ from.
 
 ---
 
+# AR-06b — a Grant for a public suffix on Chrome 158 (2026-12-15)
+
+What Chrome does when HeaderWright's Grant button asks for `com` or `co.uk`.
+Predictions frozen in `test/RUNBOOK-2026-12-14-ar06b-observation.md` at
+`820592c` before Chrome opened; verdicts in its Outcomes section. This entry is
+what was observed. No code changed.
+
+### Environment
+
+| | |
+|---|---|
+| Build | main's `extension/` at `820592c` (code as at `0de9321`, the published v0.4.0), loaded UNPACKED from `~/headerwright/extension`; all 19 files hash-identical to the tag |
+| Extension ID | `khjeofpciphjaclledledepfppaiicnf` |
+| Also installed | nothing; Google Docs Offline removed first |
+| Profile | `hw-ar06b`, `Profile 28`, new, signed out |
+| Chrome | **158.0.8127.108** (arm64); a Chrome update was pending and not applied |
+| OS | macOS 27.0.1 (26A434) |
+| Tree | `820592c`, `728 checks, 273 mutation scenarios, 7 gates` |
+| When | 2026-12-15 11:10–11:45 CT, no breaks |
+
+### What was seen
+
+| step | observed |
+| --- | --- |
+| Save of a profile on `com` | accepted (AR-06); no dialog; *Access needed for com (and its subdomains)…*, **Grant access to com** |
+| Grant for `com` | Chrome's dialog: **Read and change all your data on all websites** |
+| Allow | `getAll()` = `*://*.com/*`, `*://com/*`, exactly as asked: no refusal, no widening |
+| Site access | **On all sites** |
+| Save of a profile on `co.uk`, Grant | a second dialog, the same all-websites line, though Site access already read On all sites |
+| Allow | the four origins asked for, exactly |
+| Delete both profiles | grants `[]`, rules `[]` |
+| Site access afterwards | **still On all sites** |
+
+**No counted prediction was wrong:** all nine held.
+
+### What it settles
+
+- **Chrome does not guard a public-suffix grant.** It warns "all websites"
+  and grants as asked, through `optional_host_permissions: ["*://*/*"]`.
+- **HeaderWright's words understate it.** The button names `com`, the card
+  says *(and its subdomains)*, and the store Description says the prompt is
+  for *that domain and its subdomains only*. Only Chrome's dialog tells the
+  truth (FINDING-057).
+- **After the extension releases the grant, Chrome still shows On all
+  sites,** and its granted set keeps the origins (FINDING-056). By sitting C's
+  rule a later Grant for `com` would be silent; not tried.
+
+### Not read
+
+- Whether a registered rule on `com` changes requests: the toggle stayed Off
+  (AB4), and HeaderWright does not inspect traffic.
+- A second Grant for `com` after the release.
+
+---
+
 # The v0.4.0 sitting — the Grant control on Chrome 158 (2026-12-12 to 2026-12-14)
 
 AR-04's Grant control and AR-13a, run in a real browser. The predictions

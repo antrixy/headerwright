@@ -2935,3 +2935,30 @@ granted set), and that since Chrome 130 Site access on `chrome://extensions`
 keeps listing a domain HeaderWright has revoked, with nothing to tell it from
 an active grant. Effect 2 and the lesson's second sentence restate sitting
 C's rule. The text above is left as written.
+
+**FINDING-057 — For a public suffix, HeaderWright's Grant wording names one
+domain while Chrome grants all websites.** Observed 2026-12-15, the AR-06b
+sitting.
+
+**Symptom.** A profile on `com` saves (AR-06), and its card says *Access
+needed for com (and its subdomains)* above **Grant access to com**. Chrome's
+dialog for that button reads *Read and change all your data on all websites*.
+After Allow, `getAll()` reports `*://*.com/*` and `*://com/*`, while Site
+access on `chrome://extensions` reads **On all sites**, and keeps reading so
+after HeaderWright releases the grant. `co.uk` behaves the same.
+
+**Cause.** Two things together. HeaderWright's domain validator accepts a
+registry-controlled suffix as a domain (AR-06), and its wording assumes every
+domain is one site and its subdomains. Chrome treats a host pattern whose host
+has no registrable domain as effectively all-host: it warns and lists it that
+way, and grants it under the optional `*://*/*`.
+
+**Effect.** The only accurate description of the grant is Chrome's own
+dialog. The store Description's *"that domain and its subdomains only"* is
+false for these inputs. After one Allow, the user's approval stays in Chrome's
+granted set (FINDING-056), so a later Grant in that profile would carry no
+warning at all.
+
+**Fix.** v0.4.1 (AR-06, AR-06b): the policy, reject at Save and Import or
+accept and never offer Grant, is to be ruled; warn-only does not meet it.
+

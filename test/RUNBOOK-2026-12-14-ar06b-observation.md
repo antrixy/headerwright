@@ -156,3 +156,67 @@ v0.4.1 is taken after it.
 
 ## Outcomes
 
+
+Recorded 2026-12-15 11:10–11:45 CT (17:10–17:45 UTC), no breaks. Sections
+above are unedited from `820592c`. The observations are in `test/EVIDENCE.md`,
+*AR-06b — a Grant for a public suffix on Chrome 158*.
+
+**No counted prediction was wrong.** All nine held: PRE-P2, PRE-P3, A-P1,
+A-P2, A-P3, B-P1, B-P2, B-P3, C-P1. Clock times are the send times of the
+operator's messages, to the minute.
+
+### Before Chrome
+
+- 11:11: `HEAD` = `origin/main` = `820592ce49b48a63334744f7d3fa120c3bc19e09`;
+  clean. The first verify run was stopped with Ctrl+C before it printed.
+- 11:17: verify, rerun to the end: 728 checks, 273 mutation scenarios,
+  7 gates, green.
+
+### PRE
+
+- PRE-1 (11:19): Chrome `158.0.8127.108` (Official Build, arm64), macOS
+  27.0.1 (26A434), Profile Path `…/Chrome/Profile 28`.
+- **PRE-P2 CORRECT** (11:20). Google Docs Offline was present and removed
+  before Load unpacked; HeaderWright the only extension. Badge `OFF`.
+- **PRE-P3 CORRECT** (11:22): `["khjeofpciphjaclledledepfppaiicnf","0.4.0","116",19,[]]`.
+- **PRE-P4 CORRECT** (11:23), recorded: `[["hw:sync"],[],0]`.
+
+### Row A
+
+- **A-P1 CORRECT** (11:27): no dialog on Save; the card read *Access needed
+  for com (and its subdomains). Header changes won't apply on that domain
+  until you grant access.* with **Grant access to com**; a gray `com` chip;
+  `1 profile · 0/1 domain granted · paused`.
+- **A-P2 CORRECT** (11:28): *"HeaderWright — Modify HTTP Headers" has
+  requested additional permissions. It could: Read and change all your data
+  on all websites*.
+- **A-P4 CORRECT** (11:30), recorded: a green `com` chip, no access line,
+  `1 profile · 1/1 domain granted · paused`.
+- **A-P3 CORRECT** (11:36): `["*://*.com/*","*://com/*"]`.
+- **A-P5** (11:37), recorded: Site access read *Allow this extension to read
+  and change all your data on websites you visit:* **On all sites**.
+
+### Row B
+
+- **B-P1 CORRECT** (11:40): no dialog; *Access needed for co.uk (and its
+  subdomains)…*, **Grant access to co.uk**; `2 profiles · 1/2 domains
+  granted · paused`.
+- **B-P2 CORRECT** (11:41): a dialog, *Read and change all your data on all
+  websites*, although Site access already read On all sites.
+- **B-P3 CORRECT** (11:42): `["*://*.co.uk/*","*://*.com/*","*://co.uk/*","*://com/*"]`.
+
+### Row C
+
+- **C-P1 CORRECT** (11:43): `[[],[]]`. The empty popup was not in the
+  screenshot; the empty grants show both deletes.
+
+### Not in the runbook (11:45)
+
+After C-1, Site access still read **On all sites** (FINDING-056: the
+extension's removal leaves the origins in Chrome's granted set). A later
+Grant for `com` in this profile was not tried.
+
+### Leftover state
+
+The `hw-ar06b` profile stays until this commit is pushed (AB1). Its granted
+set holds the two suffix grants.
